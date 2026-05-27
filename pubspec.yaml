@@ -1,0 +1,18 @@
+name: arch_linter
+description: A standalone Flutter/Dart linter that detects missing dispose calls, memory leaks, oversized methods, and unsafe code patterns.
+version: 0.1.0
+homepage: https://github.com/Muhammad-Sharif-Ullah/arch_linter
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  path: ^1.9.1
+  mason_logger: ^0.3.5
+
+dev_dependencies:
+  lints: ^4.0.0
+  test: ^1.25.8
+
+executables:
+  arch_linter: arch_linter
