@@ -20,7 +20,11 @@ class MemoryLeakRule {
     'GlobalKey',
   };
 
-  List<LintIssue> check(String filePath, String content, MemoryLeakConfig config) {
+  List<LintIssue> check(
+    String filePath,
+    String content,
+    MemoryLeakConfig config,
+  ) {
     if (!config.enabled) return [];
     final allocTypes = {..._allocInBuildTypes, ...config.extraTypes};
     final issues = <LintIssue>[];
@@ -68,7 +72,9 @@ class MemoryLeakRule {
   bool _isAllocationOf(String line, String type) {
     // Catches: var x = TextEditingController(); or final x = TextEditingController(
     return RegExp(
-      r'(?:var|final|late|=)\s+' + RegExp.escape(type) + r'\s*(?:<[^>]*>)?\s*\(',
+      r'(?:var|final|late|=)\s+' +
+          RegExp.escape(type) +
+          r'\s*(?:<[^>]*>)?\s*\(',
     ).hasMatch(line);
   }
 

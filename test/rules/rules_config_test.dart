@@ -14,14 +14,20 @@ void main() {
     final rule = FileLengthRule();
 
     test('disabled → no issues even when over limit', () {
-      const cfg =
-          FileLengthConfig(enabled: false, maxLines: 10, severity: LintSeverity.warning);
+      const cfg = FileLengthConfig(
+        enabled: false,
+        maxLines: 10,
+        severity: LintSeverity.warning,
+      );
       expect(rule.check('a.dart', _lines(50), cfg), isEmpty);
     });
 
     test('custom maxLines fires below the default', () {
-      const cfg =
-          FileLengthConfig(enabled: true, maxLines: 10, severity: LintSeverity.error);
+      const cfg = FileLengthConfig(
+        enabled: true,
+        maxLines: 10,
+        severity: LintSeverity.error,
+      );
       final issues = rule.check('a.dart', _lines(20), cfg);
       expect(issues, hasLength(1));
       expect(issues.first.rule, LintRule.fileLength);
@@ -29,8 +35,11 @@ void main() {
     });
 
     test('under custom limit → no issue', () {
-      const cfg =
-          FileLengthConfig(enabled: true, maxLines: 1000, severity: LintSeverity.warning);
+      const cfg = FileLengthConfig(
+        enabled: true,
+        maxLines: 1000,
+        severity: LintSeverity.warning,
+      );
       expect(rule.check('a.dart', _lines(600), cfg), isEmpty);
     });
   });
@@ -51,17 +60,26 @@ class A {
 ''';
 
     test('custom method maxLines fires', () {
-      const m =
-          MethodLengthConfig(enabled: true, maxLines: 3, severity: LintSeverity.error);
+      const m = MethodLengthConfig(
+        enabled: true,
+        maxLines: 3,
+        severity: LintSeverity.error,
+      );
       const w = WidgetMethodLengthConfig.defaults();
       final issues = rule.check('a.dart', src, m, w);
-      expect(issues.where((i) => i.rule == LintRule.methodLength), hasLength(1));
+      expect(
+        issues.where((i) => i.rule == LintRule.methodLength),
+        hasLength(1),
+      );
       expect(issues.first.severity, LintSeverity.error);
     });
 
     test('method rule disabled → no method issues', () {
-      const m =
-          MethodLengthConfig(enabled: false, maxLines: 3, severity: LintSeverity.warning);
+      const m = MethodLengthConfig(
+        enabled: false,
+        maxLines: 3,
+        severity: LintSeverity.warning,
+      );
       const w = WidgetMethodLengthConfig.defaults();
       expect(rule.check('a.dart', src, m, w), isEmpty);
     });
@@ -79,17 +97,19 @@ class S {
 
     test('disabled → no issues', () {
       const cfg = DisposeConfig(
-          enabled: false,
-          severity: LintSeverity.warning,
-          extraTypes: {'MyBlocController'});
+        enabled: false,
+        severity: LintSeverity.warning,
+        extraTypes: {'MyBlocController'},
+      );
       expect(rule.check('a.dart', src, cfg), isEmpty);
     });
 
     test('extra_types catches a custom disposable, severity applied', () {
       const cfg = DisposeConfig(
-          enabled: true,
-          severity: LintSeverity.error,
-          extraTypes: {'MyBlocController'});
+        enabled: true,
+        severity: LintSeverity.error,
+        extraTypes: {'MyBlocController'},
+      );
       final issues = rule.check('a.dart', src, cfg);
       expect(issues, hasLength(1));
       expect(issues.first.rule, LintRule.missingDispose);
@@ -116,17 +136,19 @@ class W {
 
     test('disabled → no issues', () {
       const cfg = MemoryLeakConfig(
-          enabled: false,
-          severity: LintSeverity.warning,
-          extraTypes: {'MyBlocController'});
+        enabled: false,
+        severity: LintSeverity.warning,
+        extraTypes: {'MyBlocController'},
+      );
       expect(rule.check('a.dart', src, cfg), isEmpty);
     });
 
     test('extra_types catches alloc-in-build, severity applied', () {
       const cfg = MemoryLeakConfig(
-          enabled: true,
-          severity: LintSeverity.error,
-          extraTypes: {'MyBlocController'});
+        enabled: true,
+        severity: LintSeverity.error,
+        extraTypes: {'MyBlocController'},
+      );
       final issues = rule.check('a.dart', src, cfg);
       expect(issues.where((i) => i.rule == LintRule.memoryLeak), isNotEmpty);
       expect(issues.first.severity, LintSeverity.error);

@@ -25,8 +25,11 @@ void main() {
   test('disabling file_length via config silences it', () {
     final path = write('big.dart', List.filled(600, '//').join('\n'));
     const cfg = ArchLinterConfig(
-      fileLength:
-          FileLengthConfig(enabled: false, maxLines: 500, severity: LintSeverity.warning),
+      fileLength: FileLengthConfig(
+        enabled: false,
+        maxLines: 500,
+        severity: LintSeverity.warning,
+      ),
       methodLength: MethodLengthConfig.defaults(),
       widgetMethodLength: WidgetMethodLengthConfig.defaults(),
       dispose: DisposeConfig.defaults(),

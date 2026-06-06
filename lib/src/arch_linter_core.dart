@@ -46,8 +46,14 @@ class ArchLinterCore {
     final issues = <LintIssue>[];
 
     issues.addAll(_fileLength.check(filePath, content, config.fileLength));
-    issues.addAll(_methodLength.check(
-        filePath, content, config.methodLength, config.widgetMethodLength));
+    issues.addAll(
+      _methodLength.check(
+        filePath,
+        content,
+        config.methodLength,
+        config.widgetMethodLength,
+      ),
+    );
     issues.addAll(_dispose.check(filePath, content, config.dispose));
     issues.addAll(_memoryLeak.check(filePath, content, config.memoryLeak));
     issues.addAll(_unsafeCode.check(filePath, content, config.unsafeCode));

@@ -2,7 +2,11 @@ import '../config/arch_linter_config.dart';
 import '../lint_issue.dart';
 
 class FileLengthRule {
-  List<LintIssue> check(String filePath, String content, FileLengthConfig config) {
+  List<LintIssue> check(
+    String filePath,
+    String content,
+    FileLengthConfig config,
+  ) {
     if (!config.enabled) return [];
     final count = content.split('\n').length;
     if (count > config.maxLines) {

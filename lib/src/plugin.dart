@@ -1,6 +1,8 @@
+import 'package:analyzer/error/error.dart' show ErrorSeverity;
 import 'package:analyzer/error/listener.dart' show ErrorReporter;
 import 'package:custom_lint_builder/custom_lint_builder.dart';
 
+import 'config/arch_linter_config.dart';
 import 'lint_issue.dart' as arch;
 import 'rules/dispose_rule.dart';
 import 'rules/file_length_rule.dart';
@@ -10,17 +12,28 @@ import 'rules/unsafe_code_rule.dart';
 
 class ArchLinterPlugin extends PluginBase {
   @override
-  List<LintRule> getLintRules(CustomLintConfigs configs) => const [
-        _MissingDisposeLint(),
-        _MemoryLeakLint(),
-        _MethodLengthLint(),
-        _WidgetMethodLengthLint(),
-        _FileLengthLint(),
-        _UnsafeCodeLint(),
-      ];
+  List<LintRule> getLintRules(CustomLintConfigs configs) {
+    final cfg = ArchLinterConfig.fromCustomLint(configs);
+    return [
+      if (cfg.dispose.enabled) _MissingDisposeLint(cfg.dispose),
+      if (cfg.memoryLeak.enabled) _MemoryLeakLint(cfg.memoryLeak),
+      if (cfg.methodLength.enabled)
+        _MethodLengthLint(cfg.methodLength, cfg.widgetMethodLength),
+      if (cfg.widgetMethodLength.enabled)
+        _WidgetMethodLengthLint(cfg.methodLength, cfg.widgetMethodLength),
+      if (cfg.fileLength.enabled) _FileLengthLint(cfg.fileLength),
+      if (cfg.unsafeCode.enabled) _UnsafeCodeLint(cfg.unsafeCode),
+    ];
+  }
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+
+ErrorSeverity _sev(arch.LintSeverity s) => switch (s) {
+      arch.LintSeverity.info => ErrorSeverity.INFO,
+      arch.LintSeverity.warning => ErrorSeverity.WARNING,
+      arch.LintSeverity.error => ErrorSeverity.ERROR,
+    };
 
 int _lineOffset(String content, int line) {
   if (line <= 1) return 0;
@@ -37,7 +50,10 @@ int _lineOffset(String content, int line) {
 int _lineLength(String content, int line) {
   final lines = content.split('\n');
   if (line <= 0 || line > lines.length) return 1;
-  return lines[line - 1].trimRight().length.clamp(1, lines[line - 1].length + 1);
+  return lines[line - 1]
+      .trimRight()
+      .length
+      .clamp(1, lines[line - 1].length + 1);
 }
 
 void _report(
@@ -59,12 +75,16 @@ void _report(
 // ── Rules ─────────────────────────────────────────────────────────────────────
 
 class _MissingDisposeLint extends DartLintRule {
-  const _MissingDisposeLint() : super(code: _code);
+  _MissingDisposeLint(this.config)
+      : super(
+          code: LintCode(
+            name: 'missing_dispose',
+            problemMessage: '{0}',
+            errorSeverity: _sev(config.severity),
+          ),
+        );
 
-  static const _code = LintCode(
-    name: 'missing_dispose',
-    problemMessage: '{0}',
-  );
+  final DisposeConfig config;
 
   @override
   void run(
@@ -74,18 +94,27 @@ class _MissingDisposeLint extends DartLintRule {
   ) {
     context.registry.addCompilationUnit((_) {
       final content = resolver.source.contents.data;
-      _report(DisposeRule().check(resolver.path, content), content, _code, reporter);
+      _report(
+        DisposeRule().check(resolver.path, content, config),
+        content,
+        code,
+        reporter,
+      );
     });
   }
 }
 
 class _MemoryLeakLint extends DartLintRule {
-  const _MemoryLeakLint() : super(code: _code);
+  _MemoryLeakLint(this.config)
+      : super(
+          code: LintCode(
+            name: 'memory_leak',
+            problemMessage: '{0}',
+            errorSeverity: _sev(config.severity),
+          ),
+        );
 
-  static const _code = LintCode(
-    name: 'memory_leak',
-    problemMessage: '{0}',
-  );
+  final MemoryLeakConfig config;
 
   @override
   void run(
@@ -95,18 +124,28 @@ class _MemoryLeakLint extends DartLintRule {
   ) {
     context.registry.addCompilationUnit((_) {
       final content = resolver.source.contents.data;
-      _report(MemoryLeakRule().check(resolver.path, content), content, _code, reporter);
+      _report(
+        MemoryLeakRule().check(resolver.path, content, config),
+        content,
+        code,
+        reporter,
+      );
     });
   }
 }
 
 class _MethodLengthLint extends DartLintRule {
-  const _MethodLengthLint() : super(code: _code);
+  _MethodLengthLint(this.methodConfig, this.widgetConfig)
+      : super(
+          code: LintCode(
+            name: 'method_length',
+            problemMessage: '{0}',
+            errorSeverity: _sev(methodConfig.severity),
+          ),
+        );
 
-  static const _code = LintCode(
-    name: 'method_length',
-    problemMessage: '{0}',
-  );
+  final MethodLengthConfig methodConfig;
+  final WidgetMethodLengthConfig widgetConfig;
 
   @override
   void run(
@@ -116,26 +155,27 @@ class _MethodLengthLint extends DartLintRule {
   ) {
     context.registry.addCompilationUnit((_) {
       final content = resolver.source.contents.data;
-      for (final issue in MethodLengthRule().check(resolver.path, content)) {
-        if (issue.rule != arch.LintRule.methodLength) continue;
-        reporter.reportErrorForOffset(
-          _code,
-          _lineOffset(content, issue.line),
-          _lineLength(content, issue.line),
-          [issue.message],
-        );
-      }
+      final issues = MethodLengthRule()
+          .check(resolver.path, content, methodConfig, widgetConfig)
+          .where((i) => i.rule == arch.LintRule.methodLength)
+          .toList();
+      _report(issues, content, code, reporter);
     });
   }
 }
 
 class _WidgetMethodLengthLint extends DartLintRule {
-  const _WidgetMethodLengthLint() : super(code: _code);
+  _WidgetMethodLengthLint(this.methodConfig, this.widgetConfig)
+      : super(
+          code: LintCode(
+            name: 'widget_method_length',
+            problemMessage: '{0}',
+            errorSeverity: _sev(widgetConfig.severity),
+          ),
+        );
 
-  static const _code = LintCode(
-    name: 'widget_method_length',
-    problemMessage: '{0}',
-  );
+  final MethodLengthConfig methodConfig;
+  final WidgetMethodLengthConfig widgetConfig;
 
   @override
   void run(
@@ -145,26 +185,26 @@ class _WidgetMethodLengthLint extends DartLintRule {
   ) {
     context.registry.addCompilationUnit((_) {
       final content = resolver.source.contents.data;
-      for (final issue in MethodLengthRule().check(resolver.path, content)) {
-        if (issue.rule != arch.LintRule.widgetMethodLength) continue;
-        reporter.reportErrorForOffset(
-          _code,
-          _lineOffset(content, issue.line),
-          _lineLength(content, issue.line),
-          [issue.message],
-        );
-      }
+      final issues = MethodLengthRule()
+          .check(resolver.path, content, methodConfig, widgetConfig)
+          .where((i) => i.rule == arch.LintRule.widgetMethodLength)
+          .toList();
+      _report(issues, content, code, reporter);
     });
   }
 }
 
 class _FileLengthLint extends DartLintRule {
-  const _FileLengthLint() : super(code: _code);
+  _FileLengthLint(this.config)
+      : super(
+          code: LintCode(
+            name: 'file_length',
+            problemMessage: '{0}',
+            errorSeverity: _sev(config.severity),
+          ),
+        );
 
-  static const _code = LintCode(
-    name: 'file_length',
-    problemMessage: '{0}',
-  );
+  final FileLengthConfig config;
 
   @override
   void run(
@@ -174,18 +214,27 @@ class _FileLengthLint extends DartLintRule {
   ) {
     context.registry.addCompilationUnit((_) {
       final content = resolver.source.contents.data;
-      _report(FileLengthRule().check(resolver.path, content), content, _code, reporter);
+      _report(
+        FileLengthRule().check(resolver.path, content, config),
+        content,
+        code,
+        reporter,
+      );
     });
   }
 }
 
 class _UnsafeCodeLint extends DartLintRule {
-  const _UnsafeCodeLint() : super(code: _code);
+  _UnsafeCodeLint(this.config)
+      : super(
+          code: LintCode(
+            name: 'unsafe_code',
+            problemMessage: '{0}',
+            errorSeverity: _sev(config.severity),
+          ),
+        );
 
-  static const _code = LintCode(
-    name: 'unsafe_code',
-    problemMessage: '{0}',
-  );
+  final UnsafeCodeConfig config;
 
   @override
   void run(
@@ -195,7 +244,12 @@ class _UnsafeCodeLint extends DartLintRule {
   ) {
     context.registry.addCompilationUnit((_) {
       final content = resolver.source.contents.data;
-      _report(UnsafeCodeRule().check(resolver.path, content), content, _code, reporter);
+      _report(
+        UnsafeCodeRule().check(resolver.path, content, config),
+        content,
+        code,
+        reporter,
+      );
     });
   }
 }

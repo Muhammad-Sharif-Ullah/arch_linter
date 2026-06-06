@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:arch_linter/arch_linter.dart';
 import 'package:mason_logger/mason_logger.dart';
 import 'package:path/path.dart' as p;
+import 'package:yaml/yaml.dart';
 
 final _logger = Logger();
 
@@ -12,7 +13,7 @@ void main(List<String> args) {
     exit(0);
   }
 
-  final targetPath = args.isNotEmpty ? args.first : 'lib';
+  final targetPath = _targetPath(args);
 
   if (!FileSystemEntity.isFileSync(targetPath) &&
       !FileSystemEntity.isDirectorySync(targetPath)) {
@@ -22,7 +23,8 @@ void main(List<String> args) {
 
   _printBanner();
 
-  final linter = ArchLinterCore();
+  final config = _loadConfig(args, targetPath);
+  final linter = ArchLinterCore(config: config);
   final progress = _logger.progress('Scanning $targetPath ...');
 
   final issues = FileSystemEntity.isDirectorySync(targetPath)
@@ -38,7 +40,8 @@ void main(List<String> args) {
 
   _printIssues(issues, targetPath);
 
-  final warnings = issues.where((i) => i.severity == LintSeverity.warning).length;
+  final warnings =
+      issues.where((i) => i.severity == LintSeverity.warning).length;
   final errors = issues.where((i) => i.severity == LintSeverity.error).length;
 
   _logger.info('');
@@ -49,6 +52,57 @@ void main(List<String> args) {
   );
 
   exit(issues.isNotEmpty ? 1 : 0);
+}
+
+// ── Config loading ──────────────────────────────────────────────────────────
+
+/// First positional argument that isn't a flag (or its value), else `lib`.
+String _targetPath(List<String> args) {
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--config') {
+      i++; // skip the flag's value
+      continue;
+    }
+    if (arg.startsWith('-')) continue;
+    return arg;
+  }
+  return 'lib';
+}
+
+ArchLinterConfig _loadConfig(List<String> args, String targetPath) {
+  final explicit = _flagValue(args, '--config');
+  final file =
+      explicit != null ? File(explicit) : _findAnalysisOptions(targetPath);
+  if (file == null || !file.existsSync()) {
+    return const ArchLinterConfig.defaults();
+  }
+  try {
+    final yaml = loadYaml(file.readAsStringSync());
+    if (yaml is! Map) return const ArchLinterConfig.defaults();
+    return ArchLinterConfig.fromYaml(yaml);
+  } catch (_) {
+    return const ArchLinterConfig.defaults();
+  }
+}
+
+String? _flagValue(List<String> args, String flag) {
+  final i = args.indexOf(flag);
+  if (i >= 0 && i + 1 < args.length) return args[i + 1];
+  return null;
+}
+
+File? _findAnalysisOptions(String targetPath) {
+  var dir = FileSystemEntity.isDirectorySync(targetPath)
+      ? Directory(targetPath)
+      : File(targetPath).parent;
+  while (true) {
+    final candidate = File(p.join(dir.path, 'analysis_options.yaml'));
+    if (candidate.existsSync()) return candidate;
+    final parent = dir.parent;
+    if (parent.path == dir.path) return null; // reached filesystem root
+    dir = parent;
+  }
 }
 
 // ── Output ────────────────────────────────────────────────────────────────────
@@ -86,9 +140,11 @@ void _printBanner() {
 
 void _printHelp() {
   _logger.info('''
-Usage: arch_linter [path]
+Usage: arch_linter [options] [path]
 
-  path   Dart file or directory to lint (default: lib/)
+  path              Dart file or directory to lint (default: lib/)
+  --config <file>   Path to an analysis_options.yaml (default: search upward
+                    from the target path).
 
 Rules
   missing_dispose       Controller / FocusNode declared but not disposed.
@@ -101,6 +157,16 @@ Rules
 Exit codes
   0  No issues found.
   1  One or more issues detected.
+
+Configuration (analysis_options.yaml)
+  custom_lint:
+    rules:
+      - file_length:
+          max_lines: 400
+          severity: warning   # warning | error | info
+      - unsafe_code:
+          null_assert: false
+      - widget_method_length: false
 ''');
 }
 

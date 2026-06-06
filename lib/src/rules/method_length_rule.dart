@@ -23,7 +23,8 @@ class MethodLengthRule {
               file: filePath,
               line: method.startLine,
               rule: LintRule.widgetMethodLength,
-              message: 'Widget method "${method.name}" is ${method.lineCount} lines'
+              message:
+                  'Widget method "${method.name}" is ${method.lineCount} lines'
                   ' (max ${widgetConfig.maxLines}). Extract sub-widgets.',
               severity: widgetConfig.severity,
             ),

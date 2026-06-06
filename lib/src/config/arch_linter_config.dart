@@ -1,4 +1,5 @@
-import 'package:custom_lint_builder/custom_lint_builder.dart' show CustomLintConfigs;
+import 'package:custom_lint_builder/custom_lint_builder.dart'
+    show CustomLintConfigs;
 
 import '../lint_issue.dart';
 

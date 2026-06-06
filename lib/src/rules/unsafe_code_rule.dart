@@ -9,7 +9,11 @@ import '../lint_issue.dart';
 /// - Unsafe `as` casts on non-trivial expressions.
 /// - Null-forgiving `!` on function/method call results.
 class UnsafeCodeRule {
-  List<LintIssue> check(String filePath, String content, UnsafeCodeConfig config) {
+  List<LintIssue> check(
+    String filePath,
+    String content,
+    UnsafeCodeConfig config,
+  ) {
     if (!config.enabled) return [];
     final issues = <LintIssue>[];
     final lines = content.split('\n');
@@ -26,8 +30,7 @@ class UnsafeCodeRule {
             file: filePath,
             line: lineNum,
             rule: LintRule.unsafeCode,
-            message:
-                'Empty catch block silences all exceptions. '
+            message: 'Empty catch block silences all exceptions. '
                 'Handle the error or at least log it.',
             severity: config.severity,
           ),
@@ -58,8 +61,7 @@ class UnsafeCodeRule {
             file: filePath,
             line: lineNum,
             rule: LintRule.unsafeCode,
-            message:
-                'Use of `dynamic` bypasses type safety. '
+            message: 'Use of `dynamic` bypasses type safety. '
                 'Prefer a concrete type or Object?.',
             severity: config.severity,
           ),
@@ -73,8 +75,7 @@ class UnsafeCodeRule {
             file: filePath,
             line: lineNum,
             rule: LintRule.unsafeCode,
-            message:
-                'Unsafe `as` cast may throw CastError at runtime. '
+            message: 'Unsafe `as` cast may throw CastError at runtime. '
                 'Use `is` check or null-safe patterns instead.',
             severity: config.severity,
           ),

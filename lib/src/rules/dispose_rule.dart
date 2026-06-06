@@ -127,7 +127,8 @@ class DisposeRule {
           r'^(?:abstract\s+)?class\s+(\w+)',
         ).firstMatch(trimmed);
         if (m != null) {
-          current = _ClassSpan(name: m.group(1)!, startLine: i + 1, endLine: -1);
+          current =
+              _ClassSpan(name: m.group(1)!, startLine: i + 1, endLine: -1);
           classDepth = depth;
         }
       }
@@ -176,7 +177,12 @@ class DisposeRule {
         final name = _fieldNameOfType(line, type);
         if (name != null) {
           fields.add(
-            _DisposableField(type: type, name: name, line: lineNum, needsClose: true),
+            _DisposableField(
+              type: type,
+              name: name,
+              line: lineNum,
+              needsClose: true,
+            ),
           );
         }
       }

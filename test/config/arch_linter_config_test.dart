@@ -25,7 +25,11 @@ void main() {
     test('UnsafeCodeConfig.defaults has all sub-checks on', () {
       const c = UnsafeCodeConfig.defaults();
       expect(
-        c.emptyCatch && c.broadCatch && c.dynamicType && c.unsafeCast && c.nullAssert,
+        c.emptyCatch &&
+            c.broadCatch &&
+            c.dynamicType &&
+            c.unsafeCast &&
+            c.nullAssert,
         isTrue,
       );
     });
@@ -57,8 +61,8 @@ void main() {
     test('bare string entry enables with defaults', () {
       final c = parse({
         'custom_lint': {
-          'rules': ['file_length']
-        }
+          'rules': ['file_length'],
+        },
       });
       expect(c.fileLength.enabled, isTrue);
       expect(c.fileLength.maxLines, 500);
@@ -68,9 +72,9 @@ void main() {
       final c = parse({
         'custom_lint': {
           'rules': [
-            {'widget_method_length': false}
-          ]
-        }
+            {'widget_method_length': false},
+          ],
+        },
       });
       expect(c.widgetMethodLength.enabled, isFalse);
     });
@@ -80,10 +84,10 @@ void main() {
         'custom_lint': {
           'rules': [
             {
-              'file_length': {'max_lines': 400, 'severity': 'error'}
+              'file_length': {'max_lines': 400, 'severity': 'error'},
             }
-          ]
-        }
+          ],
+        },
       });
       expect(c.fileLength.enabled, isTrue);
       expect(c.fileLength.maxLines, 400);
@@ -95,10 +99,10 @@ void main() {
         'custom_lint': {
           'rules': [
             {
-              'unsafe_code': {'null_assert': false}
+              'unsafe_code': {'null_assert': false},
             }
-          ]
-        }
+          ],
+        },
       });
       expect(c.unsafeCode.enabled, isTrue);
       expect(c.unsafeCode.nullAssert, isFalse);
@@ -111,11 +115,11 @@ void main() {
           'rules': [
             {
               'missing_dispose': {
-                'extra_types': ['MyBlocController', 'X']
-              }
+                'extra_types': ['MyBlocController', 'X'],
+              },
             }
-          ]
-        }
+          ],
+        },
       });
       expect(c.dispose.extraTypes, {'MyBlocController', 'X'});
     });
@@ -125,10 +129,10 @@ void main() {
         'custom_lint': {
           'rules': [
             {
-              'file_length': {'max_lines': 100}
+              'file_length': {'max_lines': 100},
             }
-          ]
-        }
+          ],
+        },
       });
       expect(c.methodLength.enabled, isTrue);
       expect(c.methodLength.maxLines, 50);
@@ -138,9 +142,9 @@ void main() {
       final c = parse({
         'custom_lint': {
           'rules': [
-            {'not_a_rule': true}
-          ]
-        }
+            {'not_a_rule': true},
+          ],
+        },
       });
       expect(c.fileLength.enabled, isTrue);
     });
@@ -150,10 +154,10 @@ void main() {
         'custom_lint': {
           'rules': [
             {
-              'file_length': {'severity': 'loud'}
+              'file_length': {'severity': 'loud'},
             }
-          ]
-        }
+          ],
+        },
       });
       expect(c.fileLength.severity, LintSeverity.warning);
     });

@@ -100,7 +100,8 @@ class SourceScanner {
                 returnType: methodReturnType ?? '',
                 startLine: methodStartLine + 1,
                 endLine: i + 1,
-                isWidgetMethod: _isWidgetReturn(methodReturnType ?? '', methodName),
+                isWidgetMethod:
+                    _isWidgetReturn(methodReturnType ?? '', methodName),
               ),
             );
             methodName = null;
@@ -116,9 +117,22 @@ class SourceScanner {
   // ── Signature helpers ───────────────────────────────────────────────────────
 
   static const _flowKeywords = {
-    'if', 'for', 'while', 'switch', 'catch', 'assert', 'return',
-    'throw', 'class', 'mixin', 'extension', 'enum',
-    'import', 'export', 'part', 'library',
+    'if',
+    'for',
+    'while',
+    'switch',
+    'catch',
+    'assert',
+    'return',
+    'throw',
+    'class',
+    'mixin',
+    'extension',
+    'enum',
+    'import',
+    'export',
+    'part',
+    'library',
   };
 
   static bool _couldStartSig(String line) {
@@ -177,9 +191,25 @@ class SourceScanner {
     final name = m.group(2)!;
 
     const skip = {
-      'if', 'for', 'while', 'switch', 'catch', 'return', 'new', 'await',
-      'yield', 'throw', 'class', 'mixin', 'extension', 'enum', 'assert',
-      'final', 'var', 'const', 'late',
+      'if',
+      'for',
+      'while',
+      'switch',
+      'catch',
+      'return',
+      'new',
+      'await',
+      'yield',
+      'throw',
+      'class',
+      'mixin',
+      'extension',
+      'enum',
+      'assert',
+      'final',
+      'var',
+      'const',
+      'late',
     };
     if (skip.contains(name) || skip.contains(returnType)) return null;
 
