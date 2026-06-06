@@ -87,6 +87,68 @@ Line-by-line pattern checks for:
 
 ---
 
+## Configuration
+
+Every rule is configurable from the **host project's `analysis_options.yaml`**, under the
+standard `custom_lint:` block. The **same config drives both the CLI and the IDE plugin**, so
+behavior is identical everywhere. Anything you don't specify keeps its default — so adding
+config is fully backward compatible.
+
+```yaml
+custom_lint:
+  rules:
+    - widget_method_length: false        # disable a rule entirely
+    - file_length:
+        max_lines: 400
+        severity: warning                # warning | error | info
+    - method_length:
+        max_lines: 60
+    - missing_dispose:
+        severity: error
+        extra_types: [MyBlocController]   # project-specific disposables
+    - memory_leak:
+        extra_types: [GlobalKey]
+    - unsafe_code:
+        severity: warning
+        empty_catch: true
+        broad_catch: true
+        dynamic_type: true
+        unsafe_cast: true
+        null_assert: false               # turn off one sub-check
+```
+
+### Per-rule options
+
+| Rule ID | Options (defaults) |
+|---|---|
+| `file_length` | `enabled` (true), `max_lines` (500), `severity` (warning) |
+| `method_length` | `enabled` (true), `max_lines` (50), `severity` (warning) |
+| `widget_method_length` | `enabled` (true), `max_lines` (500), `severity` (warning) |
+| `missing_dispose` | `enabled` (true), `severity` (warning), `extra_types` ([]) |
+| `memory_leak` | `enabled` (true), `severity` (warning), `extra_types` ([]) |
+| `unsafe_code` | `enabled` (true), `severity` (warning), `empty_catch` (true), `broad_catch` (true), `dynamic_type` (true), `unsafe_cast` (true), `null_assert` (true) |
+
+- A rule entry written as `- rule_id: false` disables it; a bare `- rule_id` enables it with
+  defaults.
+- `severity` accepts `warning`, `error`, or `info`; an unrecognized value falls back to the
+  default. In the IDE this maps to the squiggle severity; in the CLI it drives the colored
+  tag and the warning/error counts.
+- `missing_dispose.extra_types` are treated as `dispose()`-action types. `memory_leak.extra_types`
+  are added to the "allocated in `build()`" detection set.
+
+### CLI config resolution
+
+The CLI reads the same block. By default it searches **upward from the target path** for the
+nearest `analysis_options.yaml`; pass `--config <file>` to point at a specific one. If none is
+found, built-in defaults apply.
+
+```bash
+arch_linter lib                                  # auto-discovers analysis_options.yaml
+arch_linter --config tool/strict_options.yaml lib
+```
+
+---
+
 ## Installation
 
 ### As a `custom_lint` plugin (IDE integration)
