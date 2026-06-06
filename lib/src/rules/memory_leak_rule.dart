@@ -1,3 +1,4 @@
+import '../config/arch_linter_config.dart';
 import '../lint_issue.dart';
 import '../source_scanner.dart';
 
@@ -19,7 +20,9 @@ class MemoryLeakRule {
     'GlobalKey',
   };
 
-  List<LintIssue> check(String filePath, String content) {
+  List<LintIssue> check(String filePath, String content, MemoryLeakConfig config) {
+    if (!config.enabled) return [];
+    final allocTypes = {..._allocInBuildTypes, ...config.extraTypes};
     final issues = <LintIssue>[];
     final scanner = SourceScanner(content);
     final methods = scanner.findMethods();
@@ -37,7 +40,7 @@ class MemoryLeakRule {
           final line = methodLines[i].trim();
           final lineNum = method.startLine + i;
 
-          for (final type in _allocInBuildTypes) {
+          for (final type in allocTypes) {
             if (_isAllocationOf(line, type)) {
               issues.add(
                 LintIssue(
@@ -47,6 +50,7 @@ class MemoryLeakRule {
                   message:
                       '$type allocated inside build/widget method "${method.name}". '
                       'Move it to initState() or a field to avoid leaks on rebuild.',
+                  severity: config.severity,
                 ),
               );
             }
@@ -56,7 +60,7 @@ class MemoryLeakRule {
     }
 
     // ── 2. addListener without removeListener in dispose ─────────────────────
-    issues.addAll(_checkListeners(filePath, content, scanner));
+    issues.addAll(_checkListeners(filePath, content, scanner, config.severity));
 
     return issues;
   }
@@ -72,6 +76,7 @@ class MemoryLeakRule {
     String filePath,
     String content,
     SourceScanner scanner,
+    LintSeverity severity,
   ) {
     final issues = <LintIssue>[];
     final lines = content.split('\n');
@@ -105,6 +110,7 @@ class MemoryLeakRule {
             message:
                 '"${entry.key}.addListener()" has no matching removeListener() — '
                 'possible memory leak.',
+            severity: severity,
           ),
         );
       }

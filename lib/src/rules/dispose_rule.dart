@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../config/arch_linter_config.dart';
 import '../lint_issue.dart';
 import '../source_scanner.dart';
 
@@ -56,7 +57,9 @@ class DisposeRule {
   static const _closeTypes = {'StreamController'};
   static const _cancelTypes = {'StreamSubscription', 'Timer'};
 
-  List<LintIssue> check(String filePath, String content) {
+  List<LintIssue> check(String filePath, String content, DisposeConfig config) {
+    if (!config.enabled) return [];
+    final disposeTypes = {..._disposeTypes, ...config.extraTypes};
     final issues = <LintIssue>[];
     final stripped = SourceScanner.stripSource(content);
     final originalLines = content.split('\n');
@@ -68,7 +71,7 @@ class DisposeRule {
       final classStripped = strippedLines.sublist(cls.startLine - 1, end);
       final base = cls.startLine;
 
-      final fields = _findDisposableFields(classOrig, base);
+      final fields = _findDisposableFields(classOrig, base, disposeTypes);
       if (fields.isEmpty) continue;
 
       final disposeBody = _findDisposeBody(classStripped);
@@ -82,6 +85,7 @@ class DisposeRule {
               rule: LintRule.missingDispose,
               message:
                   '${field.type} "${field.name}" declared but dispose() is missing.',
+              severity: config.severity,
             ),
           );
         } else {
@@ -95,6 +99,7 @@ class DisposeRule {
                 rule: LintRule.missingDispose,
                 message:
                     '${field.type} "${field.name}" is not ${action}d in dispose().',
+                severity: config.severity,
               ),
             );
           }
@@ -153,6 +158,7 @@ class DisposeRule {
   List<_DisposableField> _findDisposableFields(
     List<String> classLines,
     int baseLine,
+    Set<String> disposeTypes,
   ) {
     final fields = <_DisposableField>[];
 
@@ -160,7 +166,7 @@ class DisposeRule {
       final line = classLines[i].trim();
       final lineNum = baseLine + i;
 
-      for (final type in _disposeTypes) {
+      for (final type in disposeTypes) {
         final name = _fieldNameOfType(line, type);
         if (name != null) {
           fields.add(_DisposableField(type: type, name: name, line: lineNum));

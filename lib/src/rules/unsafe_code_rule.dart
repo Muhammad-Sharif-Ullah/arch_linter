@@ -1,3 +1,4 @@
+import '../config/arch_linter_config.dart';
 import '../lint_issue.dart';
 
 /// Rule 3 (partial): Flags common unsafe / risky Dart patterns.
@@ -8,7 +9,8 @@ import '../lint_issue.dart';
 /// - Unsafe `as` casts on non-trivial expressions.
 /// - Null-forgiving `!` on function/method call results.
 class UnsafeCodeRule {
-  List<LintIssue> check(String filePath, String content) {
+  List<LintIssue> check(String filePath, String content, UnsafeCodeConfig config) {
+    if (!config.enabled) return [];
     final issues = <LintIssue>[];
     final lines = content.split('\n');
 
@@ -18,7 +20,7 @@ class UnsafeCodeRule {
       final trimmed = line.trim();
 
       // 1. Empty catch blocks: catch (e) {} or on Exception {}
-      if (_emptyCatchRe.hasMatch(trimmed)) {
+      if (config.emptyCatch && _emptyCatchRe.hasMatch(trimmed)) {
         issues.add(
           LintIssue(
             file: filePath,
@@ -27,12 +29,15 @@ class UnsafeCodeRule {
             message:
                 'Empty catch block silences all exceptions. '
                 'Handle the error or at least log it.',
+            severity: config.severity,
           ),
         );
       }
 
       // 2. Broad catch without re-throwing
-      if (_broadCatchRe.hasMatch(trimmed) && !_emptyCatchRe.hasMatch(trimmed)) {
+      if (config.broadCatch &&
+          _broadCatchRe.hasMatch(trimmed) &&
+          !_emptyCatchRe.hasMatch(trimmed)) {
         issues.add(
           LintIssue(
             file: filePath,
@@ -41,12 +46,13 @@ class UnsafeCodeRule {
             message:
                 'Catching all exceptions (catch (e)) may hide unexpected errors. '
                 'Catch specific types or re-throw.',
+            severity: config.severity,
           ),
         );
       }
 
       // 3. dynamic type usage (field / variable declaration)
-      if (_dynamicRe.hasMatch(trimmed)) {
+      if (config.dynamicType && _dynamicRe.hasMatch(trimmed)) {
         issues.add(
           LintIssue(
             file: filePath,
@@ -55,12 +61,13 @@ class UnsafeCodeRule {
             message:
                 'Use of `dynamic` bypasses type safety. '
                 'Prefer a concrete type or Object?.',
+            severity: config.severity,
           ),
         );
       }
 
       // 4. Unsafe `as` cast on a function call or subscript result
-      if (_unsafeCastRe.hasMatch(trimmed)) {
+      if (config.unsafeCast && _unsafeCastRe.hasMatch(trimmed)) {
         issues.add(
           LintIssue(
             file: filePath,
@@ -69,12 +76,13 @@ class UnsafeCodeRule {
             message:
                 'Unsafe `as` cast may throw CastError at runtime. '
                 'Use `is` check or null-safe patterns instead.',
+            severity: config.severity,
           ),
         );
       }
 
       // 5. Null-forgiving `!` on a function call result: someCall()!
-      if (_nullAssertOnCallRe.hasMatch(trimmed)) {
+      if (config.nullAssert && _nullAssertOnCallRe.hasMatch(trimmed)) {
         issues.add(
           LintIssue(
             file: filePath,
@@ -83,6 +91,7 @@ class UnsafeCodeRule {
             message:
                 'Null-assertion `!` on a function/method result may throw at runtime. '
                 'Use null-safe access `?.` or assert the contract instead.',
+            severity: config.severity,
           ),
         );
       }

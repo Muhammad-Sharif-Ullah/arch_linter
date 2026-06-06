@@ -1,17 +1,19 @@
+import '../config/arch_linter_config.dart';
 import '../lint_issue.dart';
 
 class FileLengthRule {
-  static const int maxLines = 500;
-
-  List<LintIssue> check(String filePath, String content) {
+  List<LintIssue> check(String filePath, String content, FileLengthConfig config) {
+    if (!config.enabled) return [];
     final count = content.split('\n').length;
-    if (count > maxLines) {
+    if (count > config.maxLines) {
       return [
         LintIssue(
           file: filePath,
           line: 1,
           rule: LintRule.fileLength,
-          message: 'File has $count lines (max $maxLines). Consider splitting it.',
+          message:
+              'File has $count lines (max ${config.maxLines}). Consider splitting it.',
+          severity: config.severity,
         ),
       ];
     }
