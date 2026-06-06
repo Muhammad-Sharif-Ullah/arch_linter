@@ -1,4 +1,4 @@
-enum LintSeverity { warning, error }
+enum LintSeverity { info, warning, error }
 
 enum LintRule {
   fileLength,
